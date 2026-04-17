@@ -1,0 +1,244 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://your-org.com/schemas/ruleSpec/v1.json",
+    "title": "RuleSpec",
+    "description": "Versioned contract for Condition.ruleSpec",
+    "type": "object",
+    "required": ["version", "expression", "effects"],
+    "additionalProperties": false,
+    "properties": {
+      "version": { "const": 1 },
+      "expression": { "$ref": "#/definitions/expression" },
+      "effects": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#/definitions/effect" }
+      }
+    },
+  
+    "definitions": {
+      "expression": {
+        "oneOf": [
+          { "$ref": "#/definitions/literalTrueExpr" },
+          { "$ref": "#/definitions/booleanGroupExpr" },
+          { "$ref": "#/definitions/comparisonExpr" },
+          { "$ref": "#/definitions/unaryExpr" }
+        ]
+      },
+  
+      "literalTrueExpr": {
+        "type": "object",
+        "required": ["op"],
+        "additionalProperties": false,
+        "properties": {
+          "op": { "const": "LITERAL_TRUE" }
+        }
+      },
+  
+      "booleanGroupExpr": {
+        "type": "object",
+        "required": ["op", "clauses"],
+        "additionalProperties": false,
+        "properties": {
+          "op": { "enum": ["AND", "OR"] },
+          "clauses": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/definitions/expression" }
+          }
+        }
+      },
+  
+      "unaryExpr": {
+        "type": "object",
+        "required": ["op", "clause"],
+        "additionalProperties": false,
+        "properties": {
+          "op": { "enum": ["NOT", "IS_NULL", "IS_NOT_NULL"] },
+          "clause": {
+            "oneOf": [
+              { "$ref": "#/definitions/expression" },
+              { "$ref": "#/definitions/operand" }
+            ]
+          }
+        }
+      },
+  
+      "comparisonExpr": {
+        "type": "object",
+        "required": ["op", "left", "right"],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "enum": ["EQ", "NEQ", "GT", "LT", "GTE", "LTE", "IN", "NOT_IN", "CONTAINS"]
+          },
+          "left":  { "$ref": "#/definitions/operand" },
+          "right": { "$ref": "#/definitions/operand" }
+        }
+      },
+  
+      "operand": {
+        "oneOf": [
+          { "$ref": "#/definitions/literalOperand" },
+          { "$ref": "#/definitions/answerOperand" },
+          { "$ref": "#/definitions/objectLookupOperand" },
+          { "$ref": "#/definitions/computedOperand" }
+        ]
+      },
+  
+      "literalOperand": {
+        "type": "object",
+        "required": ["source", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "const": "literal" },
+          "value": {}
+        }
+      },
+  
+      "answerOperand": {
+        "type": "object",
+        "required": ["source", "questionId"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "const": "answer" },
+          "questionId": { "type": "string", "minLength": 1 }
+        }
+      },
+  
+      "objectLookupOperand": {
+        "type": "object",
+        "required": ["source", "objectType", "lookupBy", "property"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "const": "objectLookup" },
+          "objectType": { "type": "string", "minLength": 1 },
+          "lookupBy": { "$ref": "#/definitions/operand" },
+          "property": { "type": "string", "minLength": 1 }
+        }
+      },
+  
+      "computedOperand": {
+        "type": "object",
+        "required": ["source", "fn", "args"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "const": "computed" },
+          "fn": {
+            "enum": ["SUM", "SUBTRACT", "MULTIPLY", "DIVIDE", "MIN", "MAX", "COUNT", "CONCAT"]
+          },
+          "args": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/definitions/operand" }
+          }
+        }
+      },
+  
+      "effect": {
+        "oneOf": [
+          { "$ref": "#/definitions/visibilityEffect" },
+          { "$ref": "#/definitions/enablementEffect" },
+          { "$ref": "#/definitions/requiredEffect" },
+          { "$ref": "#/definitions/validationEffect" },
+          { "$ref": "#/definitions/defaultValueEffect" },
+          { "$ref": "#/definitions/allowedOptionsEffect" }
+        ]
+      },
+  
+      "visibilityEffect": {
+        "type": "object",
+        "required": ["type", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "const": "visibility" },
+          "value": { "enum": ["show", "hide"] }
+        }
+      },
+  
+      "enablementEffect": {
+        "type": "object",
+        "required": ["type", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "const": "enablement" },
+          "value": { "enum": ["enable", "disable"] }
+        }
+      },
+  
+      "requiredEffect": {
+        "type": "object",
+        "required": ["type", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "const": "required" },
+          "value": { "type": "boolean" }
+        }
+      },
+  
+      "validationEffect": {
+        "type": "object",
+        "required": ["type", "rules"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "const": "validation" },
+          "rules": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/definitions/validationRule" }
+          }
+        }
+      },
+  
+      "validationRule": {
+        "type": "object",
+        "required": ["kind", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "enum": ["min", "max", "minLength", "maxLength", "regex", "oneOf"] },
+          "value": { "$ref": "#/definitions/operand" },
+          "message": { "type": "string" }
+        }
+      },
+  
+      "defaultValueEffect": {
+        "type": "object",
+        "required": ["type", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "const": "defaultValue" },
+          "value": { "$ref": "#/definitions/operand" }
+        }
+      },
+  
+      "allowedOptionsEffect": {
+        "type": "object",
+        "required": ["type", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "const": "allowedOptions" },
+          "source": {
+            "oneOf": [
+              { "$ref": "#/definitions/literalOperand" },
+              { "$ref": "#/definitions/allowedOptionsLookup" }
+            ]
+          }
+        }
+      },
+  
+      "allowedOptionsLookup": {
+        "type": "object",
+        "required": ["source", "objectType", "property"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "const": "objectLookup" },
+          "objectType": { "type": "string", "minLength": 1 },
+          "property": { "type": "string", "minLength": 1 },
+          "filter": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/definitions/operand" }
+          }
+        }
+      }
+    }
+  }
